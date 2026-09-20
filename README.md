@@ -1,117 +1,160 @@
-Relay Control Server
-1. Purpose
+# 🔌 Waveshare Modbus POE ETH Relay WebUI & REST API Controller
 
-Service provides REST API to control 8 relays via Modbus TCP. Configuration stored in JSON file for persistence.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node.js](https://img.shields.io/badge/Node.js-v14%2B-brightgreen.svg)](https://nodejs.org/)
+[![Express.js](https://img.shields.io/badge/Express.js-4.x-blue.svg)](https://expressjs.com/)
+[![Modbus TCP](https://img.shields.io/badge/Protocol-Modbus%20TCP-orange.svg)](https://en.wikipedia.org/wiki/Modbus)
 
-2. Architecture
+A lightweight **Node.js Express Server & WebUI** designed to control the **Waveshare Modbus POE ETH Relay** (8-Channel) via **Modbus TCP**. Features a clean web control interface, persistent JSON configurations, and standard REST API endpoints for easy IoT and home automation integration.
 
-Express server: REST endpoints + serve static UI.
+---
 
-ModbusRTU client: TCP connection to device (default 192.168.1.200:502, unit ID = 1).
+## 🌟 Key Features
 
-Config storage: relayConfig.json, loaded at startup and updated on config changes.
+* **8-Channel Relay Control:** Manage all 8 relay channels independently.
+* **Dual Operation Modes:**
+  * **Hold Mode:** Toggles relay state and retains it until the next command.
+  * **Pulse Mode:** Momentary switching with customizable duration (`50ms` – `10000ms`) and switching state (`ON→OFF→ON` or `OFF→ON→OFF`).
+* **RESTful API:** Integrate seamlessly with Home Assistant, Node-RED, or custom software.
+* **Web UI Included:** Embedded responsive Web Interface (served from `/public`) for easy browser control.
+* **Safe Write Verification:** Automatically reads back coil states after writing to verify execution.
+* **Persistent Settings:** Stores configuration in `relayConfig.json` across server restarts.
 
-Safe write: after writing coil, server reads back to verify requested state.
+---
 
-3. Workflow
+## 🏗 System Architecture
 
-On startup: load relay config.
+```text
+[ Web Browser / API Client ] 
+             │
+             ▼ (HTTP / REST API)
+[ Node.js + Express Server ] ◄──► [ Config File: relayConfig.json ]
+             │
+             ▼ (Modbus TCP / Port 502)
+[ Waveshare POE ETH Relay ]
+```
 
-On each request: ensure Modbus connection alive.
+---
 
-Status API: return coils + config.
+## 🚀 Quick Start Guide
 
-Relay action API: execute action based on config (hold/pulse).
+### Prerequisites
 
-Config API: update mode/ms/type and persist to JSON.
+* **Node.js** (v14 or higher)
+* **Waveshare Modbus POE ETH Relay Module** connected to the same local network.
 
-4. Relay Modes
+### Installation
 
-Hold: coil toggles and stays until next command.
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/Llein-Dev/Waveshare-Modbus-POE-ETH-Relay-WebUI-API-Controller.git
+   cd Waveshare-Modbus-POE-ETH-Relay-WebUI-API-Controller
+   ```
 
-Pulse: coil switches temporarily. Parameters:
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-ms: 50–10000 (duration).
+3. **Configure Connection:**
+   Ensure the default Modbus TCP parameters in your configuration match your physical device:
+   * **Default IP:** `192.168.1.200`
+   * **Default Port:** `502`
+   * **Unit ID:** `1`
 
-type: on (OFF→ON→OFF) or off (ON→OFF→ON).
+4. **Start the server:**
+   ```bash
+   npm start
+   ```
 
-5. API Summary
+5. **Access the WebUI:**
+   Open your browser and navigate to `http://localhost:3000` (or your configured port).
 
-GET /api/status → snapshot coils + config.
+---
 
-POST /api/relay/:id/action → perform relay action.
+## 📡 REST API Reference
 
-POST /api/config/:id → update relay configuration.
+### 1. Get System Status & Config
+Retrieves current coil states and channel configurations.
 
-6. Constraints
+* **Endpoint:** `GET /api/status`
+* **Response Example:**
+  ```json
+  {
+    "coils": [true, false, false, false, false, false, false, false],
+    "config": {
+      "0": { "mode": "hold" },
+      "1": { "mode": "pulse", "ms": 1000, "type": "on" }
+    }
+  }
+  ```
 
-Relay ID: 0–7.
+---
 
-Mode: hold | pulse.
+### 2. Trigger Relay Action
+Executes an action on a target relay based on its configured mode.
 
-Pulse ms: 50–10000.
+* **Endpoint:** `POST /api/relay/:id/action`
+* **Path Parameters:**
+  * `id` *(number)*: Relay channel ID (`0` to `7`)
 
-Pulse type: on | off.
+---
 
-7. Frontend
+### 3. Update Relay Configuration
+Updates the operation mode and parameters for a specific relay channel.
 
-public/ folder served as static UI for relay operations.
-------------------------------------------------------------------------------------
-Tiếng Việt – Relay Control Server
-1. Mục đích
+* **Endpoint:** `POST /api/config/:id`
+* **Path Parameters:**
+  * `id` *(number)*: Relay channel ID (`0` to `7`)
+* **Request Body Example (Hold Mode):**
+  ```json
+  {
+    "mode": "hold"
+  }
+  ```
+* **Request Body Example (Pulse Mode):**
+  ```json
+  {
+    "mode": "pulse",
+    "ms": 1000,
+    "type": "on"
+  }
+  ```
 
-Service cung cấp REST API để điều khiển 8 relay qua Modbus TCP. Cấu hình lưu trong file JSON để giữ trạng thái bền vững.
+---
 
-2. Kiến trúc
+## ⚙️ Parameter Constraints
 
-Express server: cung cấp REST API và phục vụ giao diện tĩnh.
+| Parameter | Type | Allowed Values | Description |
+| :--- | :--- | :--- | :--- |
+| **Relay ID** | Number | `0` – `7` | Target relay channel index. |
+| **Mode** | String | `hold` \| `pulse` | Relay execution logic mode. |
+| **Pulse ms**| Number | `50` – `10000` | Pulse duration in milliseconds. |
+| **Pulse type**| String | `on` \| `off` | `on`: OFF→ON→OFF \| `off`: ON→OFF→ON |
 
-ModbusRTU client: kết nối TCP tới thiết bị (mặc định 192.168.1.200:502, unit ID = 1).
+---
 
-Lưu trữ config: file relayConfig.json, load khi khởi động, update khi có thay đổi.
+## 📂 Project Structure
 
-Safe write: sau khi ghi coil, server đọc lại để xác minh trạng thái đúng với yêu cầu.
+```text
+├── public/              # Static Frontend WebUI
+├── relayConfig.json     # Saved configurations
+├── server.js            # Express server & Modbus logic
+├── package.json         # Dependencies and scripts
+└── README.md            # Documentation
+```
 
-3. Luồng xử lý
+---
 
-Khi start: load config relay.
+## 🛠 Tech Stack
 
-Mỗi request: đảm bảo kết nối Modbus đang mở.
+* **Language:** JavaScript (Node.js)
+* **Frontend:** HTML5, CSS3
+* **Backend:** Express.js
+* **Protocol:** ModbusRTU / Modbus TCP
 
-API Status: trả về coils + config.
+---
 
-API Relay Action: chạy theo mode config (hold/pulse).
+## 📄 License
 
-API Config: cập nhật mode/ms/type và ghi lại vào JSON.
-
-4. Chế độ relay
-
-Hold: relay bật/tắt và giữ trạng thái cho đến khi có lệnh mới.
-
-Pulse: relay chỉ nháy tạm thời. Tham số:
-
-ms: 50–10000 (thời gian).
-
-type: on (OFF→ON→OFF) hoặc off (ON→OFF→ON).
-
-5. API chính
-
-GET /api/status → snapshot coils + config.
-
-POST /api/relay/:id/action → thực thi hành động relay.
-
-POST /api/config/:id → update config cho relay.
-
-6. Ràng buộc
-
-Relay ID: 0–7.
-
-Mode: hold | pulse.
-
-Pulse ms: 50–10000.
-
-Pulse type: on | off.
-
-7. Frontend
-
-Thư mục public/ được serve để người dùng thao tác relay qua giao diện web.
+Distributed under the MIT License. See `LICENSE` for more information.
